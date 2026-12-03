@@ -1,5 +1,5 @@
+import { PREVIEW_PAGE_WIDTH, SINGLE_ITEM } from './constants.js'
 import { PreviewZoom } from './preview-zoom.js'
-import { SINGLE_ITEM } from './constants.js'
 
 /**
  * Manages preview rendering and zoom controls.
@@ -176,9 +176,25 @@ export class PreviewManager {
       const page = document.createElement('div')
       page.className = 'preview-svg-page'
       page.innerHTML = svg
+      PreviewManager._sizePlaceholder(page)
       fragment.appendChild(page)
     })
     preview.replaceChildren(fragment)
+  }
+
+  /**
+   * Give a page its exact placeholder size for while it's skipped by
+   * `content-visibility`, from its SVG's aspect ratio at the page width. It's
+   * in CSS pixels, so it scales with the preview's zoom, unlike the browser's
+   * remembered size, which goes stale when the zoom changes.
+   */
+
+  static _sizePlaceholder(page) {
+    const box = page.firstElementChild?.viewBox?.baseVal
+    if (!box || !box.width)
+      return
+    const height = PREVIEW_PAGE_WIDTH * box.height / box.width
+    page.style.containIntrinsicSize = `${PREVIEW_PAGE_WIDTH}px ${height}px`
   }
 
   /**

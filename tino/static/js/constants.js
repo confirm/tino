@@ -111,3 +111,7 @@ export const STATUS_CLASSES = {
   modified: 'status-modified',
   untracked: 'status-untracked',
 }
+
+/** Unzoomed width of a preview page in CSS pixels (matches `.preview-page`). */
+
+export const PREVIEW_PAGE_WIDTH = 595
