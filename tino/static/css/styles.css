@@ -1098,11 +1098,6 @@ html, body {
   justify-content: safe center;
   padding: 24px;
   background: var(--bg-tertiary);
-
-  /* No scroll anchoring: when pages toggle `content-visibility` while the
-     preview is zoomed (anything but 100%), Chrome's anchor correction isn't
-     scaled by the CSS `zoom` and throws the scroll position to the end. */
-  overflow-anchor: none;
 }
 
 .preview-page {
@@ -1124,15 +1119,6 @@ html, body {
   box-shadow: var(--shadow);
   border-radius: 2px;
   margin-bottom: 16px;
-
-  /* Skip layout/paint for pages scrolled out of view so re-rendering the
-     preview while typing doesn't block the main thread on every page. The
-     A4 size below is only a fallback: each page gets its exact size from its
-     SVG's aspect ratio (see PreviewManager._renderPages). No `auto` keyword:
-     the browser remembers sizes in zoomed pixels, so after a zoom change the
-     off-screen pages kept their old height and the scroll position jumped. */
-  content-visibility: auto;
-  contain-intrinsic-size: 595px 842px;
 }
 
 .preview-svg-page svg {
