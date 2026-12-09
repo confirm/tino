@@ -21,7 +21,7 @@
     Have a look at the :ref:`Vision` for where AI-driven document generation fits into TINO's direction, and :ref:`ADR-10` for the design rationale.
 
 TINO ships with a built-in `Model Context Protocol <https://modelcontextprotocol.io/>`_ (MCP) server that exposes buckets, files, compilation, and git as **tools** for AI agents.
-An assistant can list buckets, read and write Typst files, compile them to check for errors, and commit the result.
+An assistant can list buckets, read and write Typst files, compile them to check for errors, export them as PDF, and commit the result.
 All through TINO, with the same access rules as a human user.
 
 Connecting a client
@@ -73,6 +73,9 @@ Each tool enforces the minimum :ref:`role <usage/buckets:Access control>` the us
    * - ``compile_typst``
      - Viewer
      - Compile a file and report success or the compiler error.
+   * - ``export_pdf``
+     - Viewer
+     - Compile a file and return the PDF.
    * - ``git_status``
      - Viewer
      - Show the working-tree status of a bucket.

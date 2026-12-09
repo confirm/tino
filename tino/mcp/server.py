@@ -17,7 +17,7 @@ tool as that user, with their real group memberships driving bucket access.
 
 import binascii
 import logging
-from base64 import b64decode
+from base64 import b64decode, b64encode
 from contextvars import ContextVar
 from urllib.parse import urlparse
 
@@ -28,7 +28,7 @@ from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.types import ToolAnnotations
+from mcp.types import BlobResourceContents, EmbeddedResource, ToolAnnotations
 
 from .. import config
 from ..auth import ROLE_HIERARCHY, resolve_role
@@ -53,6 +53,9 @@ MCP_MAX_RESULTS = 50
 
 #: Maximum decoded size (bytes) of a file written via ``write_binary_file``.
 MCP_MAX_BINARY_BYTES = 1_000_000
+
+#: Maximum size (bytes) of a PDF returned via ``export_pdf``.
+MCP_MAX_PDF_BYTES = 10_000_000
 
 
 # ── Authentication (OAuth Resource Server) ──
@@ -686,6 +689,36 @@ def compile_typst(bucket: str, path: str) -> dict:
         raise FileNotFoundError(str(exc)) from exc
     except RuntimeError as exc:
         return {'success': False, 'error': str(exc)}
+
+
+@mcp.tool(annotations=_READ_ONLY)
+def export_pdf(bucket: str, path: str) -> EmbeddedResource:
+    '''Compile a Typst file and return the PDF as an embedded resource.
+
+    The PDF is returned base64-encoded (MIME type ``application/pdf``). Fails
+    with the compiler error if compilation fails, or if the PDF exceeds
+    :data:`MCP_MAX_PDF_BYTES`.
+    '''
+    logger.debug('MCP export_pdf called: bucket=%s, path=%s', bucket, path)
+    user = _require(bucket, 'viewer')
+
+    pdf_path = get_compiler_service().compile_pdf(bucket, path)
+    try:
+        data = pdf_path.read_bytes()
+    finally:
+        pdf_path.unlink(missing_ok=True)
+
+    if len(data) > MCP_MAX_PDF_BYTES:
+        raise ValueError(f'PDF is too large ({len(data)} bytes, max {MCP_MAX_PDF_BYTES})')
+
+    name = path.rsplit('/', maxsplit=1)[-1].removesuffix('.typ') + '.pdf'
+    logger.info('MCP exported PDF %s/%s (%d bytes) (user: %s)',
+                bucket, path, len(data), user.username)
+    return EmbeddedResource(type='resource', resource=BlobResourceContents(
+        uri=f'tino://{bucket}/{name}',
+        mime_type='application/pdf',
+        blob=b64encode(data).decode(),
+    ))
 
 
 @mcp.tool(annotations=_READ_ONLY)

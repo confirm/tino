@@ -198,6 +198,44 @@ def test_compile_typst(as_user, proj, monkeypatch):
         mcp.compile_typst(proj, 'main.typ')
 
 
+def test_export_pdf(as_user, proj, monkeypatch, tmp_path):
+    as_user(VIEWER)
+    compiler = dependencies.get_compiler_service()
+    pdf = tmp_path / 'out.pdf'
+
+    def fake(*_):
+        pdf.write_bytes(b'%PDF-1.7')
+        return pdf
+    monkeypatch.setattr(compiler, 'compile_pdf', fake)
+
+    result = mcp.export_pdf(proj, 'sub/main.typ')
+    assert result.resource.uri == 'tino://proj/main.pdf'
+    assert result.resource.mime_type == 'application/pdf'
+    assert base64.b64decode(result.resource.blob) == b'%PDF-1.7'
+    assert not pdf.exists()
+
+    monkeypatch.setattr(mcp, 'MCP_MAX_PDF_BYTES', 4)
+    with pytest.raises(ValueError, match='too large'):
+        mcp.export_pdf(proj, 'main.typ')
+    assert not pdf.exists()
+
+
+def test_export_pdf_compile_error(as_user, proj, monkeypatch):
+    as_user(VIEWER)
+
+    def fail(*_):
+        raise RuntimeError('error: oops')
+    monkeypatch.setattr(dependencies.get_compiler_service(), 'compile_pdf', fail)
+    with pytest.raises(RuntimeError, match='oops'):
+        mcp.export_pdf(proj, 'main.typ')
+
+
+def test_export_pdf_requires_access(as_user, proj):
+    as_user(NOBODY)
+    with pytest.raises(PermissionError):
+        mcp.export_pdf(proj, 'main.typ')
+
+
 def test_git_status_and_log(as_user, proj):
     as_user(VIEWER)
     assert mcp.git_status(proj) == [{'path': 'main.typ', 'status': 'untracked'}]
@@ -433,7 +471,7 @@ def test_commit_tool_registration_follows_config():
     names = {tool.name for tool in mcp.mcp._tool_manager.list_tools()}  # pylint: disable=protected-access
     assert ('commit' in names) is config.TINO_MCP_COMMIT_ENABLED
     assert {'list_buckets', 'read_file', 'write_file', 'write_binary_file', 'edit_file',
-            'search', 'compile_typst'} <= names
+            'search', 'compile_typst', 'export_pdf'} <= names
 
 
 # ── OIDCTokenVerifier ──
@@ -586,7 +624,7 @@ async def test_rename_file_keeps_unsaved_room_edits(as_user, proj):
 async def test_tool_annotations():
     tools = {t.name: t.annotations for t in await mcp.mcp.list_tools()}
     read_only = {'list_buckets', 'list_files', 'search', 'read_file',
-                 'compile_typst', 'git_status', 'git_log'}
+                 'compile_typst', 'export_pdf', 'git_status', 'git_log'}
 
     assert all(a is not None and a.open_world_hint is False for a in tools.values())
     assert {n for n, a in tools.items() if a.read_only_hint} == read_only
