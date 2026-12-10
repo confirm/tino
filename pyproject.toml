@@ -23,7 +23,7 @@ requires-python = '>=3.14'
 dependencies = [
     'anyio==4.16.0',
     'authlib==1.9.10',
-    'fastapi==0.165.0',
+    'fastapi==0.165.2',
     'mcp>=2.3.0',
     'gitpython==3.2.1',
     'gunicorn==26.2.0',
