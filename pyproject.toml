@@ -32,7 +32,7 @@ dependencies = [
     'pycrdt==0.14.13',
     'pycrdt-websocket==0.16.9',
     'python-multipart==0.0.33',
-    'pyyaml==6.0.3',
+    'pyyaml==6.0.4',
     'uvicorn[standard]==0.54.0',
 ]
 
